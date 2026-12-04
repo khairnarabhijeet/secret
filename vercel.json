@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm install --include=dev --include=optional --workspace=@friendconnect/client",
   "buildCommand": "npm run build --workspace=@friendconnect/client",
   "outputDirectory": "client/dist",
   "rewrites": [
