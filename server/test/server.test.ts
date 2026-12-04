@@ -3,7 +3,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, test } from "node:test";
 import { io as createClient, type Socket } from "socket.io-client";
-import { createFriendConnectServer } from "../src/server.js";
+import { createFriendConnectServer } from "../src/server.mjs";
 
 const activeClients = new Set<Socket>();
 after(() => {
