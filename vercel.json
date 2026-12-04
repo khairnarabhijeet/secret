@@ -12,6 +12,12 @@
   },
   "rewrites": [
     {
+      "source": "/socket.io/(.*)",
+      "destination": {
+        "service": "server"
+      }
+    },
+    {
       "source": "/api/(.*)",
       "destination": {
         "service": "server"
