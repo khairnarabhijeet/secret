@@ -1,6 +1,8 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm install --include=dev --include=optional --workspace=@friendconnect/client",
   "buildCommand": "npm run build --workspace=@friendconnect/client",
+  "framework": "vite",
   "outputDirectory": "client/dist",
   "rewrites": [
     {
