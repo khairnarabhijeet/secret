@@ -1,6 +1,7 @@
 {
   "name": "friendconnect",
   "private": true,
+  "type": "module",
   "engines": {
     "node": ">=20"
   },
