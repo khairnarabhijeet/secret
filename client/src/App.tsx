@@ -47,35 +47,112 @@ function JoinPage({ error, onJoin }: { error: string | null; onJoin: (name: stri
 
   return (
     <main className="join-page">
-      <section className="join-card">
-        <div className="brand-mark">f</div>
-        <p className="eyebrow">ONE ROOM · UP TO 10 PEOPLE</p>
-        <h1>Your people,<br />face to face.</h1>
-        <p className="join-copy">Enter your name to join the group video call. Your camera and microphone start on by default.</p>
-        <form onSubmit={submit} className="join-form">
-          <label htmlFor="display-name">What should everyone call you?</label>
-          <input
-            id="display-name"
-            autoComplete="nickname"
-            maxLength={32}
-            placeholder="Your name"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          />
-          {error && <p className="inline-error" role="alert">{error}</p>}
-          <button className="button button-primary" type="submit">Join group call <span aria-hidden="true">→</span></button>
-        </form>
-        <p className="privacy-note"><span>✦</span> No account needed. Your browser will ask for camera and microphone access.</p>
-      </section>
-      <aside className="join-art" aria-label="A preview of the group call">
-        <div className="call-preview-grid" aria-hidden="true">
-          <div className="call-preview-tile"><span>A</span><strong>Alex</strong></div>
-          <div className="call-preview-tile"><span>J</span><strong>Jamie</strong></div>
-          <div className="call-preview-tile"><span>M</span><strong>Morgan</strong></div>
-          <div className="call-preview-tile"><span>Y</span><strong>You</strong></div>
+      <header className="landing-topbar">
+        <div className="landing-brand">
+          <span className="landing-brand-mark" aria-hidden="true">SB</span>
+          <span className="landing-brand-copy">
+            <strong>SECRET BOYS GROUP</strong>
+            <small>A friendship with no expiry date</small>
+          </span>
         </div>
-        <div className="art-caption"><span className="online-dot" /> One shared call, up to 10 people.</div>
-      </aside>
+        <div className="landing-top-note"><span aria-hidden="true">✦</span> Est. in college. Still going.</div>
+      </header>
+
+      <div className="landing-main">
+        <section className="landing-story">
+          <p className="story-kicker"><span aria-hidden="true">✳</span> Some bonds just keep finding their way back</p>
+          <h1>College ended<br />in <span>2001.</span><br />Friendship <em>never did.</em></h1>
+          <p className="story-copy">Different cities. Same old jokes. No matter how far life takes us, there’s always a seat waiting with the gang.</p>
+
+          <div className="memory-trail" aria-label="Places the gang has been">
+            <span>Goa</span><i aria-hidden="true">•</i>
+            <span>Alibag</span><i aria-hidden="true">•</i>
+            <span>Lonavala</span><i aria-hidden="true">•</i>
+            <span>Bangalore</span>
+          </div>
+
+          <div className="next-stop">
+            <span className="next-stop-icon" aria-hidden="true">↗</span>
+            <span className="next-stop-copy"><small>NEXT STOP</small><strong>Hyderabad</strong></span>
+            <span className="next-stop-note">The story continues</span>
+          </div>
+
+          <form onSubmit={submit} className="join-form">
+            <label htmlFor="display-name">Pull up a chair. What should we call you?</label>
+            <div className="join-name-row">
+              <input
+                id="display-name"
+                autoComplete="nickname"
+                maxLength={32}
+                placeholder="Your name"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+              />
+              <button className="button button-primary" type="submit">Join the Gang <span aria-hidden="true">→</span></button>
+            </div>
+            {error && <p className="inline-error" role="alert">{error}</p>}
+          </form>
+          <p className="privacy-note"><span aria-hidden="true">♥</span> Just your name. No accounts. Just us.</p>
+        </section>
+
+        <aside className="crew-panel" aria-label="Friends who make the gang">
+          <div className="crew-panel-heading">
+            <div>
+              <p className="crew-eyebrow">THE FRIENDS WHO FEEL LIKE HOME</p>
+              <h2>The original<br />group chat.</h2>
+            </div>
+            <div className="crew-stamp" aria-label="Together since 2001"><span>TOGETHER</span><strong>’01</strong><span>AND ALWAYS</span></div>
+          </div>
+
+          <div className="featured-friends">
+            <article className="friend-memory friend-memory-manu">
+              <div className="memory-name"><span>📸 MANU</span><small>01</small></div>
+              <h3>The Kashmiri Brahmin</h3>
+              <p className="memory-detail">Photographer <i>·</i> Spiritual Thinker <i>·</i> Political Debater</p>
+              <p className="memory-quote">“Wait guys, one photo first.”</p>
+            </article>
+
+            <article className="friend-memory friend-memory-jay">
+              <div className="memory-name"><span>💪 JAY</span><small>02</small></div>
+              <h3>Group Glue</h3>
+              <p className="memory-detail">Cyber Security Sales <i>·</i> Fitness Enthusiast</p>
+              <p className="memory-quote">Keeps everyone connected.</p>
+            </article>
+
+            <article className="friend-memory friend-memory-kutti">
+              <div className="memory-name"><span>🍻 KUTTI</span><small>03</small></div>
+              <h3>Cyber Security Wizard</h3>
+              <p className="memory-detail">Never says no to:</p>
+              <div className="memory-checks"><span>Party ✓</span><span>Friends ✓</span><span>Food ✓</span></div>
+            </article>
+
+            <article className="friend-memory friend-memory-bunty">
+              <div className="memory-name"><span>❤️ BUNTY</span><small>04</small></div>
+              <h3>The Care Taker</h3>
+              <p className="memory-detail">Always checking:</p>
+              <p className="memory-quote memory-questions">Reached home? <i>·</i> All okay? <i>·</i> Need help?</p>
+            </article>
+          </div>
+          <p className="crew-panel-foot"><span aria-hidden="true">✦</span> Old friends. New stories. Always room for one more.</p>
+        </aside>
+      </div>
+
+      <section className="gang-roster" aria-label="The Secret Boys Group">
+        <div className="roster-heading"><span>THE WHOLE GANG</span><i aria-hidden="true" /><small>Nine names. A lifetime of stories.</small></div>
+        <div className="roster-list">
+          <div className="roster-friend"><span>📸</span><strong>Manu</strong><small>Spiritual Explorer</small></div>
+          <div className="roster-friend"><span>🔗</span><strong>Jay</strong><small>The Connector</small></div>
+          <div className="roster-friend"><span>❤️</span><strong>Rohan</strong><small>Simple Soul</small></div>
+          <div className="roster-friend"><span>👑</span><strong>Lachoo</strong><small>Lachoo Rani</small></div>
+          <div className="roster-friend"><span>☕</span><strong>Abhijeet</strong><small>Puneri Thinker</small></div>
+          <div className="roster-friend"><span>💰</span><strong>Kutti</strong><small>Cyber Genius</small></div>
+          <div className="roster-friend"><span>🤝</span><strong>Bhai</strong><small>Trustworthy Friend</small></div>
+          <div className="roster-friend"><span>❤️</span><strong>Bunty</strong><small>Caretaker</small></div>
+          <div className="roster-friend"><span>⏰</span><strong>Harshad</strong><small>Perpetually Late</small></div>
+        </div>
+      </section>
+
+      <footer className="landing-footer"><span>Made of old memories and “when are we meeting?”</span><span>ALWAYS ROOM FOR ONE MORE STORY</span></footer>
     </main>
   );
 }
