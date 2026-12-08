@@ -11,18 +11,32 @@ interface ServerOptions {
   livekitUrl?: string;
   livekitApiKey?: string;
   livekitApiSecret?: string;
+  screenSharePolicy?: ScreenSharePolicy;
 }
+
+type ScreenSharePolicy = "approval" | "replace";
 
 interface JoinPayload {
   name?: unknown;
 }
 
+interface PendingScreenShareRequest {
+  requestId: string;
+  requesterId: string;
+  timer: ReturnType<typeof setTimeout>;
+}
+
 interface GroupCallRoom {
   roomName: string;
   participants: Map<string, "joining" | "joined">;
+  screenShareOwnerId?: string;
+  screenShareLeaseId?: string;
+  screenShareStarted?: boolean;
+  screenShareReservationTimer?: ReturnType<typeof setTimeout>;
+  pendingScreenShareRequest?: PendingScreenShareRequest;
 }
 
-const MAX_GROUP_CALL_PARTICIPANTS = 10;
+const MAX_GROUP_CALL_PARTICIPANTS = 25;
 
 export function createFriendConnectServer(options: ServerOptions = {}) {
   const app = express();
@@ -31,6 +45,7 @@ export function createFriendConnectServer(options: ServerOptions = {}) {
   const livekitUrl = options.livekitUrl ?? process.env.LIVEKIT_URL;
   const livekitApiKey = options.livekitApiKey ?? process.env.LIVEKIT_API_KEY;
   const livekitApiSecret = options.livekitApiSecret ?? process.env.LIVEKIT_API_SECRET;
+  const screenSharePolicy = parseScreenSharePolicy(options.screenSharePolicy ?? process.env.SCREEN_SHARE_POLICY ?? "approval");
   const io = new Server(httpServer, {
     cors: { origin: corsOrigin },
   });
@@ -67,18 +82,67 @@ export function createFriendConnectServer(options: ServerOptions = {}) {
       if (status === "joined") io.to(participantId).emit(event, payload);
     }
   };
+  const clearPendingScreenShareRequest = (room: GroupCallRoom) => {
+    if (!room.pendingScreenShareRequest) return undefined;
+    clearTimeout(room.pendingScreenShareRequest.timer);
+    const pendingRequest = room.pendingScreenShareRequest;
+    delete room.pendingScreenShareRequest;
+    return pendingRequest;
+  };
+  const grantScreenShare = (room: GroupCallRoom, participantId: string) => {
+    if (room.participants.get(participantId) !== "joined" || !users.has(participantId)) {
+      io.to(participantId).emit("group-call:screen-share:denied", { message: "You are no longer in the group call." });
+      return;
+    }
+
+    clearPendingScreenShareRequest(room);
+    const leaseId = randomUUID();
+    room.screenShareOwnerId = participantId;
+    room.screenShareLeaseId = leaseId;
+    room.screenShareStarted = false;
+    room.screenShareReservationTimer = setTimeout(() => {
+      if (room.screenShareOwnerId !== participantId || room.screenShareLeaseId !== leaseId || room.screenShareStarted) return;
+      io.to(participantId).emit("group-call:screen-share:expired");
+      releaseScreenShare(room, participantId, leaseId);
+    }, 60_000);
+    io.to(participantId).emit("group-call:screen-share:granted", { leaseId });
+  };
+  const releaseScreenShare = (room: GroupCallRoom, participantId: string, leaseId: string) => {
+    if (room.screenShareOwnerId !== participantId || room.screenShareLeaseId !== leaseId) return;
+    if (room.screenShareReservationTimer) clearTimeout(room.screenShareReservationTimer);
+    delete room.screenShareReservationTimer;
+    delete room.screenShareOwnerId;
+    delete room.screenShareLeaseId;
+    delete room.screenShareStarted;
+    const pendingRequest = room.pendingScreenShareRequest;
+    if (pendingRequest) grantScreenShare(room, pendingRequest.requesterId);
+  };
   const leaveGroupCall = (participantId: string, roomName: string) => {
     const room = groupCalls.get(roomName);
     if (!room || !room.participants.has(participantId)) return;
+    if (room.pendingScreenShareRequest?.requesterId === participantId) {
+      const pendingRequest = clearPendingScreenShareRequest(room);
+      if (pendingRequest && room.screenShareOwnerId) {
+        io.to(room.screenShareOwnerId).emit("group-call:screen-share:request-cancelled", {
+          requestId: pendingRequest.requestId,
+        });
+      }
+    }
+    const ownedLeaseId = room.screenShareOwnerId === participantId ? room.screenShareLeaseId : undefined;
     room.participants.delete(participantId);
     groupCallByUser.delete(participantId);
+    if (ownedLeaseId) releaseScreenShare(room, participantId, ownedLeaseId);
     const user = users.get(participantId);
     broadcastGroupCall(room, "group-call:participant-left", {
       userId: participantId,
       name: user?.name ?? "A participant",
       count: countJoinedParticipants(room),
     });
-    if (room.participants.size === 0) groupCalls.delete(roomName);
+    if (room.participants.size === 0) {
+      clearPendingScreenShareRequest(room);
+      if (room.screenShareReservationTimer) clearTimeout(room.screenShareReservationTimer);
+      groupCalls.delete(roomName);
+    }
   };
 
   io.on("connection", (socket) => {
@@ -136,6 +200,7 @@ export function createFriendConnectServer(options: ServerOptions = {}) {
           serverUrl: livekitUrl,
           token,
           participantCount: countJoinedParticipants(room),
+          screenSharePolicy,
         });
         if (!alreadyJoined) {
           broadcastGroupCall(room, "group-call:participant-joined", {
@@ -148,6 +213,155 @@ export function createFriendConnectServer(options: ServerOptions = {}) {
         if (!alreadyJoined) leaveGroupCall(socket.id, activeRoomName);
         console.error("Could not create a group call token", error);
         socket.emit("group-call:error", "Couldn't join the group call. Check the LiveKit configuration.");
+      }
+    });
+
+    socket.on("group-call:screen-share:request", () => {
+      const roomName = groupCallByUser.get(socket.id);
+      const room = roomName ? groupCalls.get(roomName) : undefined;
+      if (!room || room.participants.get(socket.id) !== "joined") {
+        socket.emit("group-call:screen-share:denied", { message: "Join the group call before requesting to present." });
+        return;
+      }
+      if (room.screenShareOwnerId === socket.id) {
+        socket.emit("group-call:screen-share:denied", { message: "You already have permission to present." });
+        return;
+      }
+      if (room.pendingScreenShareRequest) {
+        socket.emit("group-call:screen-share:denied", { message: "Another presenter change is already being handled." });
+        return;
+      }
+      if (!room.screenShareOwnerId || !room.screenShareLeaseId) {
+        grantScreenShare(room, socket.id);
+        return;
+      }
+      if (!room.screenShareStarted) {
+        socket.emit("group-call:screen-share:denied", {
+          message: "Another participant is preparing to present. Try again in a moment.",
+        });
+        return;
+      }
+
+      const requestId = randomUUID();
+      const ownerId = room.screenShareOwnerId;
+      const requester = users.get(socket.id);
+      const timer = setTimeout(() => {
+        const pending = room.pendingScreenShareRequest;
+        if (pending?.requestId !== requestId) return;
+        clearPendingScreenShareRequest(room);
+        io.to(socket.id).emit("group-call:screen-share:denied", {
+          message: "The presenter change request expired. Please try again.",
+        });
+        if (room.screenShareOwnerId) {
+          io.to(room.screenShareOwnerId).emit("group-call:screen-share:request-cancelled", { requestId });
+        }
+      }, 60_000);
+      room.pendingScreenShareRequest = {
+        requestId,
+        requesterId: socket.id,
+        timer,
+      };
+      socket.emit("group-call:screen-share:pending", {
+        presenterName: users.get(ownerId)?.name ?? "the current presenter",
+      });
+
+      const requestPayload = {
+        requestId,
+        requesterName: requester?.name ?? "A participant",
+        leaseId: room.screenShareLeaseId,
+      };
+      if (screenSharePolicy === "replace") {
+        io.to(ownerId).emit("group-call:screen-share:stop", requestPayload);
+      } else {
+        io.to(ownerId).emit("group-call:screen-share:requested", requestPayload);
+      }
+    });
+
+    socket.on("group-call:screen-share:decision", (payload: { requestId?: unknown; allow?: unknown }) => {
+      const roomName = groupCallByUser.get(socket.id);
+      const room = roomName ? groupCalls.get(roomName) : undefined;
+      const pending = room?.pendingScreenShareRequest;
+      if (
+        !room ||
+        !pending ||
+        room.screenShareOwnerId !== socket.id ||
+        typeof payload?.requestId !== "string" ||
+        payload.requestId !== pending.requestId ||
+        typeof payload.allow !== "boolean"
+      ) return;
+
+      if (!payload.allow) {
+        const declined = clearPendingScreenShareRequest(room);
+        if (declined) {
+          io.to(declined.requesterId).emit("group-call:screen-share:denied", {
+            message: "The current presenter chose to keep presenting.",
+          });
+        }
+        return;
+      }
+
+      io.to(socket.id).emit("group-call:screen-share:stop", {
+        requestId: pending.requestId,
+        requesterName: users.get(pending.requesterId)?.name ?? "A participant",
+        leaseId: room.screenShareLeaseId,
+      });
+    });
+
+    socket.on("group-call:screen-share:started", (payload: { leaseId?: unknown }) => {
+      const roomName = groupCallByUser.get(socket.id);
+      const room = roomName ? groupCalls.get(roomName) : undefined;
+      if (
+        !room ||
+        room.screenShareOwnerId !== socket.id ||
+        typeof payload?.leaseId !== "string" ||
+        payload.leaseId !== room.screenShareLeaseId
+      ) return;
+      room.screenShareStarted = true;
+      if (room.screenShareReservationTimer) clearTimeout(room.screenShareReservationTimer);
+      delete room.screenShareReservationTimer;
+    });
+
+    socket.on("group-call:screen-share:stopped", (payload: { leaseId?: unknown }) => {
+      const roomName = groupCallByUser.get(socket.id);
+      const room = roomName ? groupCalls.get(roomName) : undefined;
+      if (!room || typeof payload?.leaseId !== "string") return;
+      releaseScreenShare(room, socket.id, payload.leaseId);
+    });
+
+    socket.on("group-call:screen-share:stop-failed", (payload: { requestId?: unknown; leaseId?: unknown }) => {
+      const roomName = groupCallByUser.get(socket.id);
+      const room = roomName ? groupCalls.get(roomName) : undefined;
+      const pending = room?.pendingScreenShareRequest;
+      if (
+        !room ||
+        !pending ||
+        room.screenShareOwnerId !== socket.id ||
+        payload?.requestId !== pending.requestId ||
+        payload?.leaseId !== room.screenShareLeaseId
+      ) return;
+      const failedRequest = clearPendingScreenShareRequest(room);
+      if (failedRequest) {
+        io.to(failedRequest.requesterId).emit("group-call:screen-share:denied", {
+          message: "The current screen share could not be stopped. Please try again later.",
+        });
+      }
+    });
+
+    socket.on("group-call:screen-share:cancel", (payload: { requestId?: unknown; leaseId?: unknown }) => {
+      const roomName = groupCallByUser.get(socket.id);
+      const room = roomName ? groupCalls.get(roomName) : undefined;
+      if (!room) return;
+      if (typeof payload?.leaseId === "string") {
+        releaseScreenShare(room, socket.id, payload.leaseId);
+      }
+      const pending = room.pendingScreenShareRequest;
+      if (pending?.requesterId === socket.id && (payload?.requestId === undefined || payload.requestId === pending.requestId)) {
+        clearPendingScreenShareRequest(room);
+        if (room.screenShareOwnerId) {
+          io.to(room.screenShareOwnerId).emit("group-call:screen-share:request-cancelled", {
+            requestId: pending.requestId,
+          });
+        }
       }
     });
 
@@ -164,6 +378,11 @@ export function createFriendConnectServer(options: ServerOptions = {}) {
   });
 
   return { app, httpServer, io };
+}
+
+function parseScreenSharePolicy(value: string): ScreenSharePolicy {
+  if (value === "approval" || value === "replace") return value;
+  throw new Error("SCREEN_SHARE_POLICY must be either 'approval' or 'replace'.");
 }
 
 function countJoinedParticipants(room: GroupCallRoom): number {

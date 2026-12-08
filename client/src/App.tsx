@@ -12,14 +12,14 @@ export default function App() {
 }
 
 function CallApp() {
-  const { name, call, connected, error, join, retry, releaseCall, leave } = useCall();
+  const { name, call, socket, connected, error, join, retry, releaseCall, leave } = useCall();
 
   if (!name) return <JoinPage error={error} onJoin={join} />;
 
   if (call) {
     return (
       <Suspense fallback={<main className="call-joining"><p>Preparing your group call…</p></main>}>
-        <LiveKitConference call={call} onLeave={leave} onRetry={retry} onConnectionFailure={releaseCall} />
+        <LiveKitConference call={call} socket={socket} onLeave={leave} onRetry={retry} onConnectionFailure={releaseCall} />
       </Suspense>
     );
   }

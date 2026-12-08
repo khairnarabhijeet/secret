@@ -14,6 +14,7 @@ async function startServer(options: {
   livekitUrl?: string;
   livekitApiKey?: string;
   livekitApiSecret?: string;
+  screenSharePolicy?: "approval" | "replace";
 } = {}) {
   const instance = createFriendConnectServer(options);
   instance.httpServer.listen(0);
@@ -42,6 +43,15 @@ async function connect(origin: string) {
 
 function nextEvent<T>(socket: Socket, event: string) {
   return new Promise<T>((resolve) => socket.once(event, resolve));
+}
+
+async function joinCall(client: Socket, name: string) {
+  const registered = nextEvent(client, "user:joined");
+  client.emit("user:join", { name });
+  await registered;
+  const joined = nextEvent<{ roomName: string; screenSharePolicy: string }>(client, "group-call:joined");
+  client.emit("group-call:join");
+  return joined;
 }
 
 test("health endpoint returns an ok status", async () => {
@@ -113,16 +123,108 @@ test("automatically places each participant in the same SFU call", async () => {
   }
 });
 
-test("limits the shared call to ten members and frees a slot when someone leaves", async () => {
+test("screen-share approval keeps one presenter and grants a replacement only after stop", async () => {
+  const server = await startServer({
+    livekitUrl: "wss://test.livekit.cloud",
+    livekitApiKey: "devkey",
+    livekitApiSecret: "devsecret",
+    screenSharePolicy: "approval",
+  });
+  try {
+    const [alice, bob] = await Promise.all([connect(server.origin), connect(server.origin)]);
+    const aliceCall = joinCall(alice, "Alice");
+    const bobCall = joinCall(bob, "Bob");
+    assert.equal((await aliceCall).screenSharePolicy, "approval");
+    await bobCall;
+
+    const aliceGrant = nextEvent<{ leaseId: string }>(alice, "group-call:screen-share:granted");
+    alice.emit("group-call:screen-share:request");
+    const firstLease = await aliceGrant;
+
+    const reservationDenied = nextEvent<{ message: string }>(bob, "group-call:screen-share:denied");
+    bob.emit("group-call:screen-share:request");
+    assert.match((await reservationDenied).message, /preparing to present/);
+    alice.emit("group-call:screen-share:started", firstLease);
+
+    const requestNotice = nextEvent<{ requestId: string; requesterName: string; leaseId: string }>(
+      alice,
+      "group-call:screen-share:requested",
+    );
+    const waiting = nextEvent<{ presenterName: string }>(bob, "group-call:screen-share:pending");
+    bob.emit("group-call:screen-share:request");
+    const [notice, pending] = await Promise.all([requestNotice, waiting]);
+    assert.equal(notice.requesterName, "Bob");
+    assert.equal(pending.presenterName, "Alice");
+
+    const denied = nextEvent<{ message: string }>(bob, "group-call:screen-share:denied");
+    alice.emit("group-call:screen-share:decision", { requestId: notice.requestId, allow: false });
+    assert.match((await denied).message, /keep presenting/);
+
+    const nextNotice = nextEvent<{ requestId: string; leaseId: string }>(
+      alice,
+      "group-call:screen-share:requested",
+    );
+    const nextPending = nextEvent(bob, "group-call:screen-share:pending");
+    bob.emit("group-call:screen-share:request");
+    const [newNotice] = await Promise.all([nextNotice, nextPending]);
+
+    const stopRequest = nextEvent<{ requestId: string; leaseId: string }>(alice, "group-call:screen-share:stop");
+    alice.emit("group-call:screen-share:decision", { requestId: newNotice.requestId, allow: true });
+    const stop = await stopRequest;
+    assert.equal(stop.leaseId, firstLease.leaseId);
+
+    const replacementGrant = nextEvent<{ leaseId: string }>(bob, "group-call:screen-share:granted");
+    alice.emit("group-call:screen-share:stopped", { leaseId: firstLease.leaseId });
+    assert.ok((await replacementGrant).leaseId);
+  } finally {
+    await server.close();
+  }
+});
+
+test("replace screen-share policy stops the current presenter without an approval prompt", async () => {
+  const server = await startServer({
+    livekitUrl: "wss://test.livekit.cloud",
+    livekitApiKey: "devkey",
+    livekitApiSecret: "devsecret",
+    screenSharePolicy: "replace",
+  });
+  try {
+    const [alice, bob] = await Promise.all([connect(server.origin), connect(server.origin)]);
+    const aliceCall = joinCall(alice, "Alice");
+    const bobCall = joinCall(bob, "Bob");
+    assert.equal((await aliceCall).screenSharePolicy, "replace");
+    await bobCall;
+
+    const aliceGrant = nextEvent<{ leaseId: string }>(alice, "group-call:screen-share:granted");
+    alice.emit("group-call:screen-share:request");
+    const lease = await aliceGrant;
+    alice.emit("group-call:screen-share:started", lease);
+
+    const stopRequest = nextEvent<{ requesterName: string; leaseId: string }>(alice, "group-call:screen-share:stop");
+    const bobWaiting = nextEvent(bob, "group-call:screen-share:pending");
+    bob.emit("group-call:screen-share:request");
+    const [stop] = await Promise.all([stopRequest, bobWaiting]);
+    assert.equal(stop.requesterName, "Bob");
+    assert.equal(stop.leaseId, lease.leaseId);
+
+    const bobGrant = nextEvent<{ leaseId: string }>(bob, "group-call:screen-share:granted");
+    alice.emit("group-call:screen-share:stopped", { leaseId: lease.leaseId });
+    assert.ok((await bobGrant).leaseId);
+  } finally {
+    await server.close();
+  }
+});
+
+test("limits the shared call to twenty-five members and frees a slot when someone leaves", async () => {
   const server = await startServer({
     livekitUrl: "wss://test.livekit.cloud",
     livekitApiKey: "devkey",
     livekitApiSecret: "devsecret",
   });
   try {
-    const clients = await Promise.all(Array.from({ length: 11 }, () => connect(server.origin)));
+    const clients = await Promise.all(Array.from({ length: 26 }, () => connect(server.origin)));
     let roomName = "";
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 0; index < 25; index += 1) {
       const registered = nextEvent(clients[index], "user:joined");
       clients[index].emit("user:join", { name: `Person ${index}` });
       await registered;
@@ -133,19 +235,19 @@ test("limits the shared call to ten members and frees a slot when someone leaves
       else assert.equal(call.roomName, roomName);
     }
 
-    const eleventhRegistered = nextEvent(clients[10], "user:joined");
-    clients[10].emit("user:join", { name: "Person 10" });
-    await eleventhRegistered;
-    const limitError = nextEvent<string>(clients[10], "group-call:error");
-    clients[10].emit("group-call:join");
-    assert.match(await limitError, /full.*10 participants/);
+    const lastRegistered = nextEvent(clients[25], "user:joined");
+    clients[25].emit("user:join", { name: "Person 25" });
+    await lastRegistered;
+    const limitError = nextEvent<string>(clients[25], "group-call:error");
+    clients[25].emit("group-call:join");
+    assert.match(await limitError, /full.*25 participants/);
 
     const slotOpened = nextEvent<{ count: number }>(clients[1], "group-call:participant-left");
     clients[0].disconnect();
-    assert.equal((await slotOpened).count, 9);
-    const eleventhCall = nextEvent<{ roomName: string }>(clients[10], "group-call:joined");
-    clients[10].emit("group-call:join");
-    assert.equal((await eleventhCall).roomName, roomName);
+    assert.equal((await slotOpened).count, 24);
+    const twentySixthCall = nextEvent<{ roomName: string }>(clients[25], "group-call:joined");
+    clients[25].emit("group-call:join");
+    assert.equal((await twentySixthCall).roomName, roomName);
   } finally {
     await server.close();
   }

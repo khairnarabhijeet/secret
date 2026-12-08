@@ -298,8 +298,86 @@ button:disabled { cursor: not-allowed; }
 .group-call-header strong { font-size: 12px; }
 .group-call-header span, .group-call-controls > span { color: #a7a9b8; font-size: 10px; text-transform: capitalize; }
 .group-call-header .button { min-height: 34px; font-size: 10px; }
+.group-call-header > .group-call-header-actions { flex: 0 1 auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.meeting-panel-switcher { display: flex; gap: 5px; }
+.meeting-panel-switcher .button { min-height: 31px; border: 1px solid #404258; padding: 0 9px; color: #d3d4df; background: #26283b; font-size: 9px; }
+.meeting-panel-switcher .button.is-selected { border-color: #655bd7; color: #fff; background: #5048a2; }
+.view-mode-switcher { display: flex; gap: 2px; padding: 2px; border: 1px solid #37394c; border-radius: 8px; background: #121321; }
+.view-mode-switcher .button { min-height: 29px; border: 0; border-radius: 6px; padding: 0 9px; color: #b6b7c5; background: transparent; box-shadow: none; font-size: 9px; white-space: nowrap; }
+.view-mode-switcher .button:hover { color: #fff; background: #303146; }
+.view-mode-switcher .button.is-selected { color: #fff; background: #5a51c4; }
 .group-call-error { flex: 0 0 auto; margin: 10px 16px 0; color: #ffc0c5; font-size: 11px; }
+.screen-share-status { flex: 0 0 auto; margin: 10px 16px 0; color: #c9c7f7; font-size: 11px; }
+.visually-hidden-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.presenter-change-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 20px; background: #080912c9; }
+.presenter-change-dialog { width: min(440px, 100%); padding: 27px; border: 1px solid #393b54; border-radius: 16px; color: #f3f3f8; background: #1c1e31; box-shadow: 0 25px 80px #070810a8; }
+.presenter-change-icon { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid #49465f; border-radius: 13px; color: #c7c1ff; background: #302d4a; font-size: 19px; }
+.presenter-change-eyebrow { margin: 19px 0 7px; color: #aaa5e9; font-size: 9px; font-weight: 750; letter-spacing: 1.4px; }
+.presenter-change-dialog h2 { margin: 0; color: #f7f6ff; font-size: 20px; line-height: 1.35; }
+.presenter-change-dialog > p:last-of-type { margin: 10px 0 22px; color: #b7b9c5; font-size: 12px; line-height: 1.65; }
+.presenter-change-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.presenter-change-actions .button { min-height: 40px; flex: 1 1 160px; padding: 0 12px; font-size: 10px; }
+.presenter-change-actions .button-muted { border: 1px solid #484a60; color: #e5e5ee; background: #303247; }
+.presenter-change-actions .button-muted:hover { background: #3a3d54; }
+.meeting-workspace { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px; }
+.meeting-workspace.has-side-panel { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); }
+.meeting-content { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.meeting-content .group-video-grid { min-height: 0; }
+.meeting-content .presentation-layout { min-height: 0; }
+.meeting-sidebar { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #34354a; border-radius: 11px; background: #1d1f31; }
+.meeting-sidebar-header { min-height: 42px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 11px; border-bottom: 1px solid #34354a; }
+.meeting-sidebar-header strong { font-size: 11px; }
+.meeting-panel-close { width: 27px; height: 27px; border: 0; border-radius: 7px; color: #b6b7c5; background: #303247; font-size: 19px; line-height: 1; }
+.meeting-chat { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.chat-reactions { flex: 0 0 auto; display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #34354a; }
+.chat-reactions button { width: 31px; height: 29px; border: 1px solid #3b3d52; border-radius: 8px; background: #292b40; font-size: 15px; }
+.chat-reactions button:hover { background: #393b54; }
+.meeting-chat-messages { min-height: 0; flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.chat-empty { margin: auto; color: #9da0b2; font-size: 11px; text-align: center; }
+.chat-message { position: relative; padding: 8px 9px; border: 1px solid #36384c; border-radius: 9px; background: #25273a; }
+.chat-message header { display: flex; justify-content: space-between; gap: 8px; color: #a9aabd; font-size: 9px; }
+.chat-message header strong { overflow: hidden; color: #d2d3e2; text-overflow: ellipsis; white-space: nowrap; }
+.chat-message time { flex: 0 0 auto; color: #85889c; font-size: 8px; }
+.chat-message p { margin: 6px 0 0; color: #f0eff5; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-message-question { border-color: #635b9d; background: #302d49; }
+.chat-message-reaction { align-self: flex-start; min-width: 70px; text-align: center; }
+.chat-message-reaction p { font-size: 25px; }
+.chat-message-tag { display: block; margin-top: 6px; color: #c0b9ff; font-size: 8px; font-weight: 750; letter-spacing: 1px; }
+.meeting-chat-composer { flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 6px; padding: 8px; border-top: 1px solid #34354a; }
+.meeting-chat-composer textarea { min-width: 0; min-height: 38px; max-height: 90px; resize: vertical; border: 1px solid #414359; border-radius: 8px; padding: 8px; color: #f0eff5; background: #25273a; font: inherit; font-size: 10px; }
+.meeting-chat-composer textarea::placeholder { color: #8e91a4; }
+.meeting-chat-composer .button { min-height: 36px; padding: 0 9px; font-size: 9px; }
+.chat-question-toggle { min-height: 32px; border: 1px solid #414359; border-radius: 7px; padding: 0 7px; color: #c7c8d6; background: #292b40; font-size: 8px; }
+.chat-question-toggle.is-selected { border-color: #746bd6; color: #fff; background: #5148a5; }
+.meeting-participant-list { overflow: auto; flex: 1; list-style: none; margin: 0; padding: 6px; }
+.meeting-participant-list li { display: flex; align-items: center; gap: 9px; padding: 8px 7px; border-bottom: 1px solid #303247; }
+.meeting-participant-avatar { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; color: #e4e0ff; background: #5148a5; font-size: 12px; font-weight: 700; }
+.meeting-participant-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.meeting-participant-copy strong { overflow: hidden; color: #e8e8f0; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.meeting-participant-copy small { color: #a0a2b3; font-size: 9px; }
+.meeting-presenter-mark { color: #81d69e; font-size: 13px; }
+.reunion-shortcuts { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 7px 12px; border-top: 1px solid #34354a; }
+.reunion-shortcuts > span { flex: 0 0 auto; margin-right: 3px; color: #aaa5e9; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
+.reunion-shortcuts .button { min-height: 30px; flex: 0 0 auto; border: 1px solid #46445f; padding: 0 9px; color: #e2defe; background: #2c2a43; font-size: 8px; }
+.reunion-shortcuts .button:hover:not(:disabled) { background: #3b3859; }
+.screen-share-indicator { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 16px 0; padding: 8px 10px; border: 1px solid #33724f; border-radius: 8px; color: #d7f5e2; background: #1d3d2c; font-size: 11px; }
+.screen-share-indicator-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #58d58a; box-shadow: 0 0 0 3px #58d58a24; }
+.screen-share-indicator strong { min-width: 0; overflow-wrap: anywhere; }
+.presenter-duration { margin-left: auto; color: #b7cabb; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .group-video-grid { overflow: auto; flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-content: center; gap: 10px; padding: 12px; }
+.presentation-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(92px, 16%); gap: 9px; padding: 12px; }
+.presentation-screen { position: relative; min-height: 0; overflow: hidden; display: grid; place-items: center; border: 1px solid #35364a; border-radius: 12px; background: #090a10; }
+.presentation-screen-video { width: 100%; height: 100%; object-fit: contain; background: #090a10; }
+.presentation-screen-label { position: absolute; top: 10px; left: 10px; padding: 6px 9px; border: 1px solid #ffffff24; border-radius: 6px; color: #f0eff5; background: #11121dcc; font-size: 9px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+.presentation-screen-placeholder { margin: 0; color: #b7b9c5; font-size: 12px; }
+.presentation-fullscreen-button { position: absolute; z-index: 1; top: 10px; right: 10px; min-height: 32px; border: 1px solid #ffffff35; border-radius: 7px; padding: 0 10px; color: #f0eff5; background: #11121dcc; font-size: 9px; font-weight: 650; }
+.presentation-fullscreen-button:hover { background: #34364dcc; }
+.presentation-fullscreen-error { position: absolute; right: 12px; bottom: 12px; left: 12px; margin: 0; padding: 9px 11px; border: 1px solid #783e4a; border-radius: 7px; color: #ffc0c5; background: #301d25ed; font-size: 10px; }
+.presentation-screen:fullscreen { width: 100vw; height: 100vh; border: 0; border-radius: 0; background: #090a10; }
+.presentation-screen:fullscreen .presentation-screen-label { display: none; }
+.presentation-screen:fullscreen .presentation-fullscreen-button { top: 14px; right: 14px; }
+.presentation-thumbnails { min-width: 0; min-height: 0; display: flex; align-items: stretch; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 1px 2px 6px; }
+.presentation-thumbnails .participant-tile { width: clamp(140px, 16vw, 190px); height: 100%; min-height: 0; flex: 0 0 clamp(140px, 16vw, 190px); aspect-ratio: auto; }
 .participant-tile { position: relative; overflow: hidden; min-height: 130px; aspect-ratio: 16 / 9; border: 1px solid #36384c; border-radius: 12px; background: #25273a; }
 .participant-video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; background: #25273a; }
 .participant-video.is-hidden { visibility: hidden; }
@@ -312,14 +390,28 @@ button:disabled { cursor: not-allowed; }
 .group-call-controls { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid #34354a; }
 .group-call-controls > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .group-call-controls .button { min-height: 34px; padding: 0 11px; font-size: 9px; }
+.group-call-controls .button-share-screen { border: 1px solid #3c7254; color: #d8f6e2; background: #244b36; }
+.group-call-controls .button-share-screen:hover:not(:disabled) { background: #2f6246; }
 
 @media (max-width: 620px) {
   .group-call-backdrop { padding: 0; }
   .group-call-window { width: 100%; height: 100%; border: 0; border-radius: 0; }
+  .group-call-header { flex-wrap: wrap; padding: 10px; }
+  .group-call-header > .group-call-header-actions { width: 100%; }
+  .meeting-workspace { gap: 6px; padding: 6px; }
+  .meeting-workspace.has-side-panel { grid-template-rows: minmax(0, 1fr) minmax(145px, 34%); }
+  .meeting-sidebar { border-radius: 9px; }
+  .meeting-sidebar-header { min-height: 34px; }
+  .meeting-chat-composer { gap: 4px; padding: 6px; }
+  .meeting-chat-composer textarea { min-height: 34px; }
+  .reunion-shortcuts { padding: 6px; }
   .group-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 7px; }
+  .presentation-layout { grid-template-rows: minmax(0, 1fr) minmax(82px, 16%); gap: 6px; padding: 7px; }
+  .presentation-thumbnails { gap: 6px; }
+  .presentation-thumbnails .participant-tile { width: 140px; flex-basis: 140px; }
   .participant-tile { min-height: 95px; }
   .group-call-controls { align-items: flex-start; flex-direction: column; padding: 10px; }
   .group-call-controls > div { width: 100%; justify-content: center; }
   .group-call-controls .button { flex: 1; padding: 0 6px; }
-  .group-call-dialog { padding: 19px; }
+  .presenter-change-dialog { padding: 22px; }
 }
