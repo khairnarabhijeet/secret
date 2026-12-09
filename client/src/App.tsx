@@ -29,11 +29,36 @@ function CallApp() {
       <div className="brand-mark">f</div>
       <p className="eyebrow">GROUP VIDEO CALL</p>
       <h1>Hi, {name}</h1>
-      <p>{connected ? "Joining the shared call…" : "Connecting to FriendConnect…"}</p>
-      {error && <p className="call-joining-error" role="alert">{error}</p>}
+      {connected ? (
+        <p>Joining the shared call…</p>
+      ) : (
+        <GangConnectionStatus isRetrying={Boolean(error)} />
+      )}
+      {error && connected && <p className="call-joining-error" role="alert">{error}</p>}
       {error && connected && <button className="button button-primary" onClick={retry}>Try again</button>}
       <button className="button button-muted" onClick={leave}>Leave</button>
     </main>
+  );
+}
+
+function GangConnectionStatus({ isRetrying }: { isRetrying: boolean }) {
+  return (
+    <div className="gang-connection" role="status" aria-live="polite">
+      <div className="gang-connection-friends" aria-hidden="true">
+        <span className="gang-connection-friend">📸</span>
+        <span className="gang-connection-friend">🔗</span>
+        <span className="gang-connection-friend">🍻</span>
+        <span className="gang-connection-signal"><i /><i /><i /></span>
+      </div>
+      <div className="gang-connection-copy">
+        <strong>{isRetrying ? "The gang's being fashionably late..." : "Connecting to the gang..."}</strong>
+        <span>
+          {isRetrying
+            ? "We're still trying to reach everyone. Hang tight!"
+            : "Manu's grabbing the camera, Jay's calling around, and Kutti's hunting for Wi-Fi."}
+        </span>
+      </div>
+    </div>
   );
 }
 

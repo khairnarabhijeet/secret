@@ -64,13 +64,14 @@ Only one participant can hold the presenter slot at a time. Under `approval`, th
 
 - Build command: `npm install --include=dev && npm run build --workspace=@friendconnect/server`
 - Start command: `npm run start --workspace=@friendconnect/server`
+- Public backend URL: `https://secret-m0gd.onrender.com`
 - Set `CLIENT_ORIGIN` to the deployed HTTPS frontend origin.
 - Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` from one LiveKit Cloud project.
 - Set the health check path to `/api/health`.
 
 ### Frontend — Vercel
 
-Deploy the client workspace using the repository's `vercel.json`. Set `VITE_SOCKET_URL` to the public Render backend URL, then redeploy.
+Deploy the client workspace using the repository's `vercel.json`. Production builds connect to the Render backend URL above by default. Set `VITE_SOCKET_URL` in Vercel to override it, then redeploy.
 
 ## Limitations
 

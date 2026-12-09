@@ -33,7 +33,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!name) return;
-    const client = io(import.meta.env.VITE_SOCKET_URL || undefined, { autoConnect: false });
+    const socketUrl = import.meta.env.VITE_SOCKET_URL
+      || (import.meta.env.PROD ? "https://secret-m0gd.onrender.com" : undefined);
+    const client = io(socketUrl, { autoConnect: false });
     setSocket(client);
 
     client.on("connect", () => {
