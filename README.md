@@ -71,7 +71,7 @@ Only one participant can hold the presenter slot at a time. Under `approval`, th
 
 ### Frontend — Vercel
 
-Deploy the client workspace using the repository's `vercel.json`. Production builds connect to the Render backend URL above by default. Set `VITE_SOCKET_URL` in Vercel to override it, then redeploy.
+Deploy the client workspace using the repository's `vercel.json`. Production builds connect directly to the Render backend URL above. `VITE_SOCKET_URL` is used only for local development.
 
 ## Limitations
 
